@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Реестр объектов</title>
+<style>
+  /* ============ ТЁПЛАЯ ПАЛИТРА ============ */
+  :root {
+    --bg: #FBF6EC;            /* тёплый кремовый фон */
+    --card: #FFFFFF;
+    --ink: #33302A;
+    --ink-soft: #8C8479;
+    --line: #ECE3D2;
+
+    --brand: #C97A56;         /* терракотово-коралловый — главный акцент */
+    --brand-soft: #F5E2D6;
+    --sage: #7C9070;          /* шалфейный зелёный — второй акцент */
+    --sage-soft: #E7EEE2;
+
+    --st-notstarted: #A79E8E;
+    --st-notstarted-bg: #F1ECE1;
+    --st-progress: #C99A3F;
+    --st-progress-bg: #FBF0D9;
+    --st-problem: #C15B48;
+    --st-problem-bg: #FBE5DF;
+    --st-done: #6E9463;
+    --st-done-bg: #E9F1E4;
+
+    --radius: 18px;
+    --radius-sm: 12px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, 'Segoe UI', sans-serif;
+    padding-bottom: 60px;
+  }
+
+  header {
+    padding: 32px 20px 22px;
+    text-align: center;
+  }
+  header h1 {
+    margin: 0 0 4px;
+    font-size: 1.6rem;
+    font-family: Georgia, 'Iowan Old Style', serif;
+    color: var(--brand);
+  }
+  header p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+  }
+
+  .wrap { max-width: 940px; margin: 0 auto; padding: 0 18px; }
+
+  /* ============ HERO: ОБЗОР ПО КЛАСТЕРАМ ============ */
+  .clusters-hero {
+    margin-bottom: 28px;
+  }
+  .clusters-hero h2 {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--ink-soft);
+    margin: 0 0 12px 2px;
+    font-weight: 700;
+  }
+
+  .cluster-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 14px;
+  }
+
+  .cluster-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    cursor: pointer;
+    transition: box-shadow 0.15s ease, transform 0.15s ease;
+  }
+  .cluster-card:hover {
+    box-shadow: 0 4px 16px rgba(201, 122, 86, 0.14);
+    transform: translateY(-1px);
+  }
+  .cluster-card.selected {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 2px var(--brand-soft);
+  }
+
+  .cluster-card .c-name {
+    font-weight: 700;
+    font-size: 0.98rem;
+    margin-bottom: 2px;
+  }
+  .cluster-card .c-count {
+    font-size: 0.76rem;
+    color: var(--ink-soft);
+    margin-bottom: 12px;
+  }
+
+  /* сегментированная "лента прогресса" — сигнатурный элемент дизайна */
+  .progress-bar {
+    display: flex;
+    height: 8px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--line);
+    margin-bottom: 10px;
+  }
+  .progress-seg { height: 100%; }
+  .seg-notstarted { background: var(--st-notstarted); }
+  .seg-progress { background: var(--st-progress); }
+  .seg-problem { background: var(--st-problem); }
+  .seg-done { background: var(--st-done); }
+
+  .cluster-card .c-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    font-size: 0.7rem;
+    color: var(--ink-soft);
+  }
+  .c-legend span { display: flex; align-items: center; gap: 4px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .dot-notstarted { background: var(--st-notstarted); }
+  .dot-progress { background: var(--st-progress); }
+  .dot-problem { background: var(--st-problem); }
+  .dot-done { background: var(--st-done); }
+
+  .clear-filter-note {
+    font-size: 0.78rem;
+    color: var(--brand);
+    margin: 8px 2px 0;
+    cursor: pointer;
+  }
+
+  /* ============ ОБЩИЕ КАРТОЧКИ ============ */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 18px;
+  }
+
+  details.manual-add summary {
+    cursor: pointer;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--brand);
+  }
+
+  .add-grid {
+    display: grid;
+    grid-template-columns: 2fr 1.3fr 1.3fr 1fr auto;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  @media (max-width: 700px) { .add-grid { grid-template-columns: 1fr 1fr; } }
+
+  .add-grid input, .add-grid select {
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    font-size: 0.85rem;
+    font-family: inherit;
+    width: 100%;
+    background: var(--bg);
+  }
+
+  button.btn-add {
+    background: var(--brand);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 9px 18px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button.btn-add:hover { opacity: 0.9; }
+
+  /* ============ ФИЛЬТРЫ ============ */
+  .filters {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .filters input, .filters select {
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    font-size: 0.83rem;
+    font-family: inherit;
+    background: var(--card);
+  }
+  .filters input[type="text"] { flex: 1; min-width: 160px; }
+
+  .results-count {
+    font-size: 0.78rem;
+    color: var(--ink-soft);
+    margin-bottom: 10px;
+  }
+
+  /* ============ СПИСОК ОБЪЕКТОВ ============ */
+  .cluster-group { margin-bottom: 20px; }
+  .cluster-header {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--brand);
+    padding: 4px 4px 8px;
+    border-bottom: 2px solid var(--brand-soft);
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .cluster-header .count { color: var(--ink-soft); font-weight: 400; }
+
+  .object-row {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .obj-main { flex: 1; min-width: 140px; }
+  .obj-name { font-weight: 700; font-size: 0.92rem; }
+  .obj-curator { font-size: 0.78rem; color: var(--ink-soft); }
+
+  .status-select {
+    border: none;
+    border-radius: 20px;
+    padding: 7px 14px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .status-select.notstarted { background: var(--st-notstarted-bg); color: var(--st-notstarted); }
+  .status-select.progress    { background: var(--st-progress-bg); color: var(--st-progress); }
+  .status-select.problem     { background: var(--st-problem-bg); color: var(--st-problem); }
+  .status-select.done        { background: var(--st-done-bg); color: var(--st-done); }
+
+  .obj-remove {
+    background: transparent;
+    border: none;
+    color: var(--ink-soft);
+    font-size: 0.75rem;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 10px;
+  }
+  .obj-remove:hover { color: var(--st-problem); background: var(--st-problem-bg); }
+
+  .empty-note {
+    text-align: center;
+    color: var(--ink-soft);
+    font-size: 0.88rem;
+    padding: 30px 0;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Реестр объектов</h1>
+  <p>Кластеры, кураторы и статусы строительных объектов</p>
+</header>
+
+<div class="wrap">
+
+  <!-- ============ HERO: КАРТОЧКИ ПО КЛАСТЕРАМ ============ -->
+  <div class="clusters-hero">
+    <h2>Обзор по кластерам</h2>
+    <div class="cluster-grid" id="clusterGrid"></div>
+    <div class="clear-filter-note" id="clearFilterNote" style="display:none;" onclick="clearClusterFilter()">
+      ✕ Сбросить фильтр по кластеру
+    </div>
+  </div>
+
+  <!-- ============ ДОБАВИТЬ ВРУЧНУЮ ============ -->
+  <div class="card">
+    <details class="manual-add">
+      <summary>+ Добавить объект</summary>
+      <div class="add-grid">
+        <input type="text" id="newName" placeholder="Название объекта">
+        <input type="text" id="newCluster" placeholder="Кластер" list="clusterOptions">
+        <input type="text" id="newCurator" placeholder="Куратор" list="curatorOptions">
+        <select id="newStatus">
+          <option value="notstarted">Не начато</option>
+          <option value="progress">В процессе</option>
+          <option value="problem">Проблема</option>
+          <option value="done">Готово</option>
+        </select>
+        <button class="btn-add" id="addBtn">Добавить</button>
+      </div>
+      <datalist id="clusterOptions"></datalist>
+      <datalist id="curatorOptions"></datalist>
+    </details>
+  </div>
+
+  <!-- ============ ПОИСК И ФИЛЬТРЫ ============ -->
+  <div class="filters">
+    <input type="text" id="searchInput" placeholder="Поиск по названию или куратору...">
+    <select id="filterStatus">
+      <option value="">Все статусы</option>
+      <option value="notstarted">Не начато</option>
+      <option value="progress">В процессе</option>
+      <option value="problem">Проблема</option>
+      <option value="done">Готово</option>
+    </select>
+  </div>
+
+  <div class="results-count" id="resultsCount"></div>
+
+  <div id="clustersContainer"></div>
+
+</div>
+
+<script>
+// =====================================================================
+//  ДАННЫЕ
+// =====================================================================
+const STATUS_LABELS = {
+  notstarted: 'Не начато',
+  progress: 'В процессе',
+  problem: 'Проблема',
+  done: 'Готово'
+};
+const STATUS_ORDER = ['notstarted', 'progress', 'problem', 'done'];
+
+let objects = JSON.parse(localStorage.getItem('registry_objects') || '[]');
+
+if (objects.length === 0) {
+  objects = [
+    { id: 1, name: 'Школа №14', cluster: 'Алматы Север', curator: 'Ахметова Д.', status: 'progress' },
+    { id: 2, name: 'Поликлиника №3', cluster: 'Алматы Север', curator: 'Ахметова Д.', status: 'problem' },
+    { id: 3, name: 'Дорога Абая', cluster: 'Алматы Центр', curator: 'Сериков Б.', status: 'done' },
+    { id: 4, name: 'Мост через канал', cluster: 'Алматы Центр', curator: 'Сериков Б.', status: 'notstarted' },
+    { id: 5, name: 'Детский сад №22', cluster: 'Алматы Юг', curator: 'Нурланова А.', status: 'progress' },
+    { id: 6, name: 'Спортзал №7', cluster: 'Алматы Юг', curator: 'Нурланова А.', status: 'done' },
+  ];
+  saveObjects();
+}
+
+function saveObjects() { localStorage.setItem('registry_objects', JSON.stringify(objects)); }
+
+let filters = { search: '', cluster: '', status: '' };
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// =====================================================================
+//  HERO: ОБЗОРНЫЕ КАРТОЧКИ ПО КЛАСТЕРАМ
+//  Для каждого кластера считаем долю каждого статуса и рисуем
+//  сегментированную полоску-индикатор — это и есть акцентный
+//  элемент дизайна, ради которого всё затевалось.
+// =====================================================================
+function renderClusterHero() {
+  const grid = document.getElementById('clusterGrid');
+  const clusters = [...new Set(objects.map(o => o.cluster))].sort();
+
+  if (clusters.length === 0) {
+    grid.innerHTML = '<div class="empty-note">Пока нет данных</div>';
+    return;
+  }
+
+  grid.innerHTML = clusters.map(clusterName => {
+    const items = objects.filter(o => o.cluster === clusterName);
+    const total = items.length;
+
+    const counts = {};
+    STATUS_ORDER.forEach(s => counts[s] = items.filter(o => o.status === s).length);
+
+    const segments = STATUS_ORDER.map(s => {
+      const pct = total ? (counts[s] / total * 100) : 0;
+      return pct > 0 ? `<div class="progress-seg seg-${s}" style="width:${pct}%"></div>` : '';
+    }).join('');
+
+    const legend = STATUS_ORDER
+      .filter(s => counts[s] > 0)
+      .map(s => `<span><span class="dot dot-${s}"></span>${counts[s]} ${STATUS_LABELS[s].toLowerCase()}</span>`)
+      .join('');
+
+    const isSelected = filters.cluster === clusterName;
+
+    return `
+      <div class="cluster-card ${isSelected ? 'selected' : ''}" onclick="selectClusterFilter('${escapeHtml(clusterName).replace(/'/g, "\\'")}')">
+        <div class="c-name">${escapeHtml(clusterName)}</div>
+        <div class="c-count">${total} объект(ов)</div>
+        <div class="progress-bar">${segments}</div>
+        <div class="c-legend">${legend}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function selectClusterFilter(clusterName) {
+  filters.cluster = (filters.cluster === clusterName) ? '' : clusterName;
+  document.getElementById('clearFilterNote').style.display = filters.cluster ? 'block' : 'none';
+  renderAll();
+}
+function clearClusterFilter() {
+  filters.cluster = '';
+  document.getElementById('clearFilterNote').style.display = 'none';
+  renderAll();
+}
+
+// =====================================================================
+//  СПИСОК ОБЪЕКТОВ (с учётом фильтров)
+// =====================================================================
+function renderList() {
+  const container = document.getElementById('clustersContainer');
+
+  const filtered = objects.filter(o => {
+    const matchesSearch = filters.search === '' ||
+      o.name.toLowerCase().includes(filters.search) ||
+      o.curator.toLowerCase().includes(filters.search);
+    const matchesCluster = filters.cluster === '' || o.cluster === filters.cluster;
+    const matchesStatus = filters.status === '' || o.status === filters.status;
+    return matchesSearch && matchesCluster && matchesStatus;
+  });
+
+  document.getElementById('resultsCount').textContent = `Найдено: ${filtered.length} из ${objects.length}`;
+
+  if (filtered.length === 0) {
+    container.innerHTML = '<div class="empty-note">Ничего не найдено по этим фильтрам</div>';
+    return;
+  }
+
+  const groups = {};
+  filtered.forEach(o => { (groups[o.cluster] = groups[o.cluster] || []).push(o); });
+
+  container.innerHTML = Object.keys(groups).sort().map(clusterName => {
+    const items = groups[clusterName];
+    return `
+      <div class="cluster-group">
+        <div class="cluster-header">
+          <span>${escapeHtml(clusterName)}</span>
+          <span class="count">${items.length} объект(ов)</span>
+        </div>
+        ${items.map(o => `
+          <div class="object-row">
+            <div class="obj-main">
+              <div class="obj-name">${escapeHtml(o.name)}</div>
+              <div class="obj-curator">Куратор: ${escapeHtml(o.curator)}</div>
+            </div>
+            <select class="status-select ${o.status}" data-id="${o.id}">
+              ${Object.entries(STATUS_LABELS).map(([val, label]) =>
+                `<option value="${val}" ${o.status === val ? 'selected' : ''}>${label}</option>`
+              ).join('')}
+            </select>
+            <button class="obj-remove" data-id="${o.id}">удалить</button>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }).join('');
+}
+
+function refreshDatalists() {
+  const clusters = [...new Set(objects.map(o => o.cluster))].sort();
+  const curators = [...new Set(objects.map(o => o.curator))].sort();
+
+  document.getElementById('clusterOptions').innerHTML =
+    clusters.map(c => `<option value="${escapeHtml(c)}">`).join('');
+  document.getElementById('curatorOptions').innerHTML =
+    curators.map(c => `<option value="${escapeHtml(c)}">`).join('');
+}
+
+function renderAll() {
+  renderClusterHero();
+  renderList();
+  refreshDatalists();
+}
+
+// =====================================================================
+//  ДОБАВЛЕНИЕ / УДАЛЕНИЕ / ИЗМЕНЕНИЕ СТАТУСА
+// =====================================================================
+document.getElementById('addBtn').addEventListener('click', () => {
+  const name = document.getElementById('newName').value.trim();
+  const cluster = document.getElementById('newCluster').value.trim();
+  const curator = document.getElementById('newCurator').value.trim();
+  const status = document.getElementById('newStatus').value;
+  if (!name || !cluster || !curator) return;
+
+  objects.push({ id: Date.now(), name, cluster, curator, status });
+  saveObjects();
+
+  document.getElementById('newName').value = '';
+  document.getElementById('newCluster').value = '';
+  document.getElementById('newCurator').value = '';
+  document.getElementById('newStatus').value = 'notstarted';
+  renderAll();
+});
+
+document.getElementById('clustersContainer').addEventListener('change', (e) => {
+  if (!e.target.classList.contains('status-select')) return;
+  const id = Number(e.target.dataset.id);
+  const obj = objects.find(o => o.id === id);
+  if (obj) { obj.status = e.target.value; saveObjects(); renderAll(); }
+});
+
+document.getElementById('clustersContainer').addEventListener('click', (e) => {
+  const btn = e.target.closest('.obj-remove');
+  if (!btn) return;
+  objects = objects.filter(o => o.id !== Number(btn.dataset.id));
+  saveObjects();
+  renderAll();
+});
+
+document.getElementById('searchInput').addEventListener('input', (e) => {
+  filters.search = e.target.value.trim().toLowerCase();
+  renderList();
+});
+document.getElementById('filterStatus').addEventListener('change', (e) => {
+  filters.status = e.target.value;
+  renderList();
+});
+
+// ---------- ПЕРВАЯ ОТРИСОВКА ----------
+renderAll();
+</script>
+
+</body>
+</html>
